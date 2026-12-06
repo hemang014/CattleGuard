@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   DeviceLatestData, 
   GeofenceConfig, 
@@ -18,7 +18,8 @@ import {
   publishDeviceTelemetry,
   isFirebaseConfigured 
 } from '../services/firebase';
-import { calculateDistanceMeters, playBuzzerAlertSound } from '../utils/geo';
+import { calculateDistanceMeters } from '../utils/geo';
+import { notificationService } from '../services/NotificationService';
 
 interface CattleGuardContextType {
   activeTab: ActiveTab;
@@ -177,7 +178,11 @@ export const CattleGuardProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [animals, setAnimals] = useState<Animal[]>(INITIAL_ANIMALS);
   const [selectedAnimalId, setSelectedAnimalId] = useState<string>('CG-001');
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
-  const [audioAlertEnabled, setAudioAlertEnabled] = useState<boolean>(true);
+  const [audioAlertEnabled, setAudioAlertEnabledState] = useState<boolean>(() => notificationService.isSoundEnabled());
+  const setAudioAlertEnabled = useCallback((enabled: boolean) => {
+    setAudioAlertEnabledState(enabled);
+    notificationService.setSoundEnabled(enabled);
+  }, []);
   const [isSimulatorActive, setIsSimulatorActive] = useState<boolean>(false);
   const [lastUpdateTime, setLastUpdateTime] = useState<number>(Date.now());
   const [onlineTimeoutSeconds, setOnlineTimeoutSeconds] = useState<number>(90);
@@ -213,8 +218,6 @@ export const CattleGuardProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }));
   }, [historyRecords]);
 
-  const prevOutsideRef = useRef<boolean>(false);
-
   // Compute connectivity strictly according to Section 8:
   // ONLINE, OFFLINE, GPS WAITING, NO DATA
   const computeConnectivity = (): DeviceConnectivity => {
@@ -246,15 +249,20 @@ export const CattleGuardProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const deviceConnectivity = computeConnectivity();
   const isBuzzerActive = Boolean(deviceData?.outside);
 
-  // Sound alert trigger when entering breach
+  // Continuous buzzer alarm while cattle remain outside the safe region
   useEffect(() => {
-    if (deviceData?.outside && !prevOutsideRef.current) {
-      if (audioAlertEnabled) {
-        playBuzzerAlertSound();
-      }
+    if (activeTab === 'demo') return;
+
+    if (deviceData?.outside && audioAlertEnabled) {
+      notificationService.startContinuousBreachAlarm();
+    } else {
+      notificationService.stopContinuousBreachAlarm();
     }
-    prevOutsideRef.current = Boolean(deviceData?.outside);
-  }, [deviceData?.outside, audioAlertEnabled]);
+
+    return () => {
+      notificationService.stopContinuousBreachAlarm();
+    };
+  }, [deviceData?.outside, audioAlertEnabled, activeTab]);
 
   // Connect to Firebase listeners when isFirebaseMode is enabled
   useEffect(() => {

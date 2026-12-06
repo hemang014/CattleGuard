@@ -152,6 +152,12 @@ class DemoSimulationService {
     const evalResult = checkGeofenceStatus(this.centerLat, this.centerLon, this.radiusM, this.herdLat, this.herdLon);
     const nowInside = evalResult.isInside;
 
+    if (!nowInside) {
+      notificationService.startContinuousBreachAlarm();
+    } else {
+      notificationService.stopContinuousBreachAlarm();
+    }
+
     if (this.wasInside && !nowInside) {
       // BREACH OCCURRED (Inside -> Outside)
       this.wasInside = false;
@@ -168,10 +174,7 @@ class DemoSimulationService {
         details: `Distance: ${evalResult.distanceM}m (Safe radius: ${this.radiusM}m)`,
       });
 
-      // 2. Play acoustic warning tone
-      notificationService.playBreachAlarm();
-
-      // 3. Dispatch browser desktop notification
+      // 2. Dispatch browser desktop notification
       notificationService.sendDesktopNotification({
         title: 'CATTLEGUARD ALERT — Perimeter Breach!',
         body: `Simulated Herd #esp32_gps_01 has exited the ${this.radiusM}m safe zone. Current distance: ${evalResult.distanceM}m.`,

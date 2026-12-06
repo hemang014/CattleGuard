@@ -17,6 +17,8 @@ class NotificationService {
   private audioCtx: AudioContext | null = null;
   private soundEnabled: boolean = true;
   private volume: number = 0.8; // 0.0 to 1.0
+  private continuousAlarmTimer: number | null = null;
+  private isContinuousAlarmActive: boolean = false;
 
   constructor() {
     // Attempt restoring sound preferences from localStorage
@@ -39,6 +41,9 @@ class NotificationService {
 
   public setSoundEnabled(enabled: boolean): void {
     this.soundEnabled = enabled;
+    if (!enabled) {
+      this.stopContinuousBreachAlarm();
+    }
     try {
       localStorage.setItem('cattleguard_sound_enabled', String(enabled));
     } catch {}
@@ -101,6 +106,43 @@ class NotificationService {
     } catch (err) {
       console.warn('Audio playback prevented by browser:', err);
     }
+  }
+
+  /**
+   * Start continuous acoustic buzzer alarm while cattle remain outside the safe zone
+   */
+  public startContinuousBreachAlarm(): void {
+    if (!this.soundEnabled) {
+      this.stopContinuousBreachAlarm();
+      return;
+    }
+    if (this.continuousAlarmTimer !== null) return;
+
+    this.isContinuousAlarmActive = true;
+    this.playBreachAlarm();
+
+    this.continuousAlarmTimer = window.setInterval(() => {
+      if (!this.soundEnabled || !this.isContinuousAlarmActive) {
+        this.stopContinuousBreachAlarm();
+        return;
+      }
+      this.playBreachAlarm();
+    }, 800);
+  }
+
+  /**
+   * Stop the continuous acoustic buzzer alarm immediately
+   */
+  public stopContinuousBreachAlarm(): void {
+    this.isContinuousAlarmActive = false;
+    if (this.continuousAlarmTimer !== null) {
+      clearInterval(this.continuousAlarmTimer);
+      this.continuousAlarmTimer = null;
+    }
+  }
+
+  public isContinuousAlarmRunning(): boolean {
+    return this.isContinuousAlarmActive;
   }
 
   /**

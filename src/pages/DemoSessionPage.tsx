@@ -46,8 +46,10 @@ import {
   validateCoordinates 
 } from '../utils/geo';
 import { DemoMap } from '../components/Demo/DemoMap';
+import { useCattleGuard } from '../context/CattleGuardContext';
 
 export const DemoSessionPage: React.FC = () => {
+  const { audioAlertEnabled, setAudioAlertEnabled } = useCattleGuard();
   // --- SIMULATION SERVICE STATE ---
   const [simState, setSimState] = useState<{
     status: SimulationState;
@@ -99,7 +101,7 @@ export const DemoSessionPage: React.FC = () => {
   const [activeToasts, setActiveToasts] = useState<InAppNotification[]>([]);
 
   // Sound & Desktop Notification state
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(notificationService.isSoundEnabled());
+  const soundEnabled = audioAlertEnabled;
   const [soundVolume, setSoundVolume] = useState<number>(notificationService.getVolume());
   const [desktopPermission, setDesktopPermission] = useState<NotificationPermission>(
     notificationService.getNotificationPermission()
@@ -157,11 +159,21 @@ export const DemoSessionPage: React.FC = () => {
     };
   }, []);
 
+  // Keep buzzer ringing continuously while herd stays outside safe zone
+  useEffect(() => {
+    if (!simState.isInside && soundEnabled) {
+      notificationService.startContinuousBreachAlarm();
+    } else {
+      notificationService.stopContinuousBreachAlarm();
+    }
+    return () => {
+      notificationService.stopContinuousBreachAlarm();
+    };
+  }, [simState.isInside, soundEnabled]);
+
   // Update sound settings
   const handleToggleSound = () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    notificationService.setSoundEnabled(next);
+    setAudioAlertEnabled(!soundEnabled);
   };
 
   const handleVolumeChange = (vol: number) => {
