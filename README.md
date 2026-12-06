@@ -129,6 +129,9 @@ As shown in the prototype photograph above, the field unit integrates:
                                   +5V / Battery VCC
 ```
 
+### ESP32 Firmware (`firmware/`)
+- **[cattleguard_data_sending.ino](firmware/cattleguard_data_sending/cattleguard_data_sending.ino):** Arduino sketch using `Firebase_ESP_Client` to verify Wi-Fi connectivity, Firebase Authentication, and periodic JSON telemetry uploads to `/connection_test` every 10 seconds. See [firmware/README.md](firmware/README.md) for setup and flashing steps.
+
 ---
 
 ## 🗺️ 4. Enhanced GIS & Map System
@@ -232,6 +235,10 @@ Selectable directly from the top navigation bar:
 CattleGuard/
 ├── docs/
 │   └── images/                      # Hardware prototype photo & dashboard screenshots
+├── firmware/
+│   ├── cattleguard_data_sending/
+│   │   └── cattleguard_data_sending.ino  # ESP32 Wi-Fi & Firebase RTDB connection test sketch
+│   └── README.md                    # Firmware setup & flashing instructions
 ├── public/                          # Static public icons & SVG assets
 ├── src/
 │   ├── assets/                      # Bundled app assets
@@ -253,6 +260,9 @@ CattleGuard/
 ├── .gitignore                       # Excludes .env, node_modules, dist, local files
 ├── index.html
 ├── package.json
+├── postcss.config.js
+├── run_app.bat                      # Windows one-click auto launcher (installs deps, starts server & opens browser)
+├── run_app.sh                       # macOS / Linux / Git Bash auto launcher
 ├── tailwind.config.js
 ├── tsconfig.json
 ├── vite.config.ts
@@ -262,6 +272,23 @@ CattleGuard/
 ---
 
 ## 🚀 10. Quick Start & Setup
+
+### Option A: One-Click Auto Launch (Recommended)
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/hemang014/CattleGuard.git
+   cd CattleGuard
+   ```
+2. Run the launcher for your OS:
+   - **Windows:** Double-click `run_app.bat` (or run `.\run_app.bat` in terminal).
+   - **macOS / Linux / Git Bash:**
+     ```bash
+     chmod +x run_app.sh
+     ./run_app.sh
+     ```
+   The launcher automatically creates `.env` from `.env.example` if missing, installs `node_modules` on first run, starts the Vite dev server, and opens **`http://localhost:5173/`** in your default browser.
+
+### Option B: Manual Setup
 
 ### Prerequisites
 - **Node.js** `v18+` (or `v20+`) and `npm`
